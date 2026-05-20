@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Notas - CRUD</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .dashboard { display: flex; gap: 20px; margin-bottom: 20px; }
+        .card { background: white; padding: 15px; border-radius: 8px; flex: 1; box-shadow: 0 2px 4px rgba(0,0,0,0.1); text-align: center; }
+        form { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        input, select, textarea, button { width: 100%; padding: 10px; margin: 8px 0; border-radius: 4px; border: 1px solid #ccc; box-sizing: border-box; }
+        button { background-color: #007bff; color: white; border: none; cursor: pointer; font-weight: bold; }
+        button:hover { background-color: #0056b3; }
+        .nota { background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; }
+        .btn-borrar { background-color: #dc3545; width: auto; padding: 5px 10px; }
+        .btn-borrar:hover { background-color: #bd2130; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Panel de Gestión de Notas (Full-Stack)</h2>
+        
+        <div class="dashboard">
+            <div class="card">
+                <h3>Total Notas</h3>
+                <p id="total-notas" style="font-size: 24px; font-weight: bold; margin: 5px 0;">0</p>
+            </div>
+            <div class="card">
+                <h3>Prioridad Alta</h3>
+                <p id="porcentaje-alta" style="font-size: 24px; font-weight: bold; margin: 5px 0;">0%</p>
+            </div>
+        </div>
+
+        <form id="nota-form">
+            <input type="text" id="titulo" placeholder="Título de la nota" required>
+            <textarea id="contenido" placeholder="Contenido de la nota..." required></textarea>
+            <select id="prioridad">
+                <option value="Baja">Prioridad Baja</option>
+                <option value="Alta">Prioridad Alta</option>
+            </select>
+            <button type="submit">Guardar Nota</button>
+        </form>
+
+        <div id="lista-notas"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000/api/notas';
+
+        async function cargarNotas() {
+            try {
+                const res = await fetch(API_URL);
+                const data = await res.json();
+                
+                document.getElementById('total-notas').innerText = data.metricas.total_notas;
+                document.getElementById('porcentaje-alta').innerText = data.metricas.porcentaje_alta_prioridad + '%';
+                
+                const lista = document.getElementById('lista-notas');
+                lista.innerHTML = '';
+                data.datos.forEach(nota => {
+                    lista.innerHTML += `
+                        <div class="nota">
+                            <div>
+                                <strong style="font-size: 18px;">${nota.titulo}</strong> <span style="color: grey;">(${nota.prioridad})</span>
+                                <p style="margin: 5px 0 0 0;">${nota.contenido}</p>
+                            </div>
+                            <button class="btn-borrar" onclick="borrarNota(${nota.id})">Borrar</button>
+                        </div>
+                    `;
+                });
+            } catch (error) {
+                console.error("Error al conectar con el backend:", error);
+            }
+        }
+
+        document.getElementById('nota-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const titulo = document.getElementById('titulo').value;
+            const contenido = document.getElementById('contenido').value;
+            const prioridad = document.getElementById('prioridad').value;
+
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ titulo, contenido, prioridad })
+            });
+
+            document.getElementById('nota-form').reset();
+            cargarNotas();
+        });
+
+        async function borrarNota(id) {
+            await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+            cargarNotas();
+        }
+
+        window.onload = cargarNotas;
+    </script>
+</body>
+</html>
